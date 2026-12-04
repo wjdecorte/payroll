@@ -201,7 +201,7 @@ docker compose up --build        # app on http://localhost:9000 (plain http; coo
 > dev default and breaks login over plain http. Set `SESSION_COOKIE_SECURE=false` in `.env` for local http.
 
 `compose.yml` is the local stack; `compose.synology.yml` is the NAS deployment
-(pulls the GHCR image, published on `127.0.0.1:8070` only, with Watchtower; the DSM
+(pulls the GHCR image, published on `127.0.0.1:8070` only, with shared WUD monitoring; the DSM
 reverse proxy must target `http://localhost:8070`, and plain-http LAN access to `:8070`
 is intentionally not possible). Postgres is
 never published on the host. Compose refuses to start if `ENCRYPTION_KEY` is unset.
@@ -255,7 +255,7 @@ payroll/
 ├── tests/                   pytest suite (needs Postgres)
 ├── docs/                    SPEC.md, DESIGN.md, RUNBOOK.md
 ├── compose.yml              Local stack (app + Postgres)
-├── compose.synology.yml     NAS deployment (GHCR image + Watchtower)
+├── compose.synology.yml     NAS deployment (GHCR image + shared WUD monitoring)
 ├── compose.test.yml         Throwaway Postgres for tests (port 5433)
 ├── Dockerfile
 └── .env.example
@@ -319,3 +319,13 @@ Edit `payroll/tax/constants.py` each January with the new rates from:
 
 > ⚠️ Tax tables are based on IRS Pub 15-T 2025 and Georgia DOR 2026 rates.
 > Verify annually. This is not tax advice — consult your CPA.
+
+
+### Shared automatic image deployment
+
+The NAS-wide updater owns authorized Payroll-api deployments at 03:20 Eastern
+daily after tested master publications. WUD remains read-only monitoring and ntfy
+alerts. PostgreSQL/infrastructure are excluded. Synology uses PAYROLL_IMAGE as its
+image authority; preserve existing NAS files, encryption key and attachments. The
+repository template defaults WUD_WATCH=false until deliberately enrolled. No
+Watchtower service is included. See the deployment maintenance section in RUNBOOK.

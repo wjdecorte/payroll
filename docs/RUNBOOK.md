@@ -1,18 +1,26 @@
-# DCI Payroll runbook (v2.4.0)
+> Current deployment: shared NAS WUD monitoring plus an explicitly enrolled,
+> backup-first host updater; no Watchtower service. Normal tested-master releases
+> check at 03:20 Eastern daily. PAYROLL_IMAGE in the NAS .env is authoritative.
+> Migration-bearing releases skip for reviewed manual deployment/recovery. Older
+> version-upgrade sections below are historical migration references; coordinate
+> project/global update locks before using them. Never restart Watchtower.
+
+# DCI Payroll runbook (v2.4.1)
 
 Compose service names: `db` (Postgres 17) and `api` (the whole app, UI + API).
 Synology paths below assume the stack lives in `/volume1/docker/payroll`.
 
-## BEFORE DEPLOYING THIS RELEASE (v2.0.0)
+## Historical v2.0.0 migration reference
 
-Pushing to `master` builds the image (after tests pass) and **Watchtower pulls it within
-about 5 minutes**. The new container runs the money-to-`NUMERIC` migration on startup.
+The v2.0.0 release introduced the money-to-`NUMERIC` migration on startup. These
+older procedures are migration references, not routine updater commands. Current
+tested-master publications use the overnight host workflow described above.
 
 Order matters (the old `frontend` container still holds host port 8070, and with
 Watchtower stopped a plain `up -d` would reuse a stale local `:latest`):
 
 1. **Pause Watchtower** so the upgrade happens when you are ready:
-   `docker compose -f compose.synology.yml stop watchtower`
+   `# Shared host updater replaces Watchtower; no service command applies`
 2. **Back up the database:**
    ```bash
    docker compose -f compose.synology.yml exec -T db pg_dump -U payroll -Fc payroll > payroll_pre_v2_$(date +%F).dump
@@ -53,7 +61,7 @@ Watchtower stopped a plain `up -d` would reuse a stale local `:latest`):
    changes in future releases; see `_HEAD_REVISION` in `payroll/migrations/alembic_runner.py`), and
    `curl -s -o /dev/null -w '%{http_code}' http://localhost:8070/payroll/api/v1/healthcheck` prints 200.
 6. Create the owner (see First run), then **re-enable Watchtower:**
-   `docker compose -f compose.synology.yml start watchtower`
+   `# Shared host updater replaces Watchtower; no service command applies`
 
 What changes for you:
 - Saved runs display their stored values. Calculation now rounds half-up on exact
@@ -112,7 +120,7 @@ release does not know.
    approved period instead. Journal it first (Dr the expense, Cr the payable, dated in that month)
    when you want the report to be right.
 4. **Before merging or pushing to `master`, stop Watchtower** (it would pull the image as soon
-   as the build finishes): `docker compose -f compose.synology.yml stop watchtower`
+   as the build finishes): `# Shared host updater replaces Watchtower; no service command applies`
 5. **Back up the database:**
    ```bash
    docker compose -f compose.synology.yml exec -T db pg_dump -U payroll -Fc payroll > payroll_pre_v2_4_$(date +%F).dump
@@ -126,7 +134,7 @@ release does not know.
 8. **Verify:** `docker compose -f compose.synology.yml exec db psql -U payroll -d payroll -c 'select version_num from alembic_version'`
    prints `e5f1b3c9d7a2`, and
    `curl -s -o /dev/null -w '%{http_code}' http://localhost:8070/payroll/api/v1/healthcheck` prints 200.
-9. **Start Watchtower again:** `docker compose -f compose.synology.yml start watchtower`
+9. **Start Watchtower again:** `# Shared host updater replaces Watchtower; no service command applies`
 
 First use, as the owner, before saving the next run:
 
@@ -218,7 +226,7 @@ files on disk are not touched), so rolling back means restoring the `pg_dump` ta
 pinning the previous image tag. Receipts are files outside the database: back them up too.
 
 1. **Before merging or pushing to `master`, stop Watchtower** (it would pull the image as soon
-   as the build finishes): `docker compose -f compose.synology.yml stop watchtower`
+   as the build finishes): `# Shared host updater replaces Watchtower; no service command applies`
 2. **Back up the database** (see the Backups section for the nightly job):
    ```bash
    docker compose -f compose.synology.yml exec -T db pg_dump -U payroll -Fc payroll > payroll_pre_v2_3_$(date +%F).dump
@@ -235,7 +243,7 @@ pinning the previous image tag. Receipts are files outside the database: back th
    If uploads fail with a server error after the upgrade, this ownership is the first thing to
    check (`ls -ln /volume1/docker/payroll/attachments` should show owner 10001). Replace the
    compose file with the new one before starting so the mount exists; otherwise receipts would
-   land in the container's own filesystem and vanish when Watchtower recreates it. The
+   land in the container's own filesystem and vanish when an updater recreates it. The
    development `compose.yml` uses a named volume `attachments` instead (the image creates the
    directory owned by `appuser`, so no chown is needed there).
 4. Merge/push, and let the image build (tests must pass first).
@@ -249,7 +257,7 @@ pinning the previous image tag. Receipts are files outside the database: back th
    `curl -s -o /dev/null -w '%{http_code}' http://localhost:8070/payroll/api/v1/healthcheck` prints 200,
    and `docker compose -f compose.synology.yml exec api ls -ld /data/attachments` shows the
    directory owned by `appuser` (or uid 10001).
-7. **Start Watchtower again:** `docker compose -f compose.synology.yml start watchtower`
+7. **Start Watchtower again:** `# Shared host updater replaces Watchtower; no service command applies`
 
 First use, as the owner:
 
@@ -305,7 +313,7 @@ payroll runs, users and the audit log are untouched. A `pg_dump` first is still 
 any upgrade. Rolling back means restoring that dump and pinning the previous image tag.
 
 1. **Before merging or pushing to `master`, stop Watchtower** (it would pull the image as soon
-   as the build finishes): `docker compose -f compose.synology.yml stop watchtower`
+   as the build finishes): `# Shared host updater replaces Watchtower; no service command applies`
 2. **Back up the database:**
    ```bash
    docker compose -f compose.synology.yml exec -T db pg_dump -U payroll -Fc payroll > payroll_pre_v2_2_$(date +%F).dump
@@ -319,7 +327,7 @@ any upgrade. Rolling back means restoring that dump and pinning the previous ima
 5. **Verify:** `docker compose -f compose.synology.yml exec db psql -U payroll -d payroll -c 'select version_num from alembic_version'`
    prints `c3d9f1a7e2b4`, and
    `curl -s -o /dev/null -w '%{http_code}' http://localhost:8070/payroll/api/v1/healthcheck` prints 200.
-6. **Start Watchtower again:** `docker compose -f compose.synology.yml start watchtower`
+6. **Start Watchtower again:** `# Shared host updater replaces Watchtower; no service command applies`
 
 First use, as the owner:
 
@@ -357,7 +365,7 @@ the previous image tag.
 Order matters (Watchtower would otherwise pull the new image as soon as the build finishes):
 
 1. **Before merging or pushing to `master`, pause Watchtower:**
-   `docker compose -f compose.synology.yml stop watchtower`
+   `# Shared host updater replaces Watchtower; no service command applies`
 2. **Back up the database:**
    ```bash
    docker compose -f compose.synology.yml exec -T db pg_dump -U payroll -Fc payroll > payroll_pre_v2_1_$(date +%F).dump
@@ -372,7 +380,7 @@ Order matters (Watchtower would otherwise pull the new image as soon as the buil
    `docker compose -f compose.synology.yml exec db psql -U payroll -d payroll -c 'select version_num from alembic_version'`
    prints `a1c5e8d3b7f2`, and
    `curl -s -o /dev/null -w '%{http_code}' http://localhost:8070/payroll/api/v1/healthcheck` prints 200.
-6. **Re-enable Watchtower:** `docker compose -f compose.synology.yml start watchtower`
+6. **Re-enable Watchtower:** `# Shared host updater replaces Watchtower; no service command applies`
 
 After the upgrade, as the owner:
 
