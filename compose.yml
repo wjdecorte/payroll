@@ -32,6 +32,7 @@ services:
       # Plain-HTTP local dev needs a non-Secure cookie (true would break login over http);
       # production (HTTPS) must keep true.
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      PAYROLL_MAINTENANCE: ${PAYROLL_MAINTENANCE:-false}
       WORKERS: 2
       API_LOG_TYPE: standard
       DEBUG_MODE: "false"

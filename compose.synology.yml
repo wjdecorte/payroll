@@ -36,6 +36,7 @@ services:
       DATABASE_URL: postgresql://payroll:payroll@db:5432/payroll
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY in .env (see docs/RUNBOOK.md)}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
+      PAYROLL_MAINTENANCE: ${PAYROLL_MAINTENANCE:-false}
       WORKERS: 2
       API_LOG_TYPE: standard
       DEBUG_MODE: "false"

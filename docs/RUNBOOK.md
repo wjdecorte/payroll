@@ -526,3 +526,14 @@ QuickBooks Online remains the system of record until cutover. Do not delete anyt
 there. From v2.4.0 an approved payroll run also posts to this app's ledger, and the app still
 produces the QuickBooks journal entries (the QuickBooks entries panel and CSV on the payroll page)
 to enter into QBO.
+
+
+## Shared automatic deployment maintenance
+
+The NAS-wide updater may set `PAYROLL_MAINTENANCE=true` for a guarded app-only
+deployment. Default is false. All HTTP routes except the public healthcheck return
+503 during this gate, including reads, logins and uploads; this avoids session or
+audit writes while validating the restored database. Health includes an
+`X-Payroll-Maintenance` header. Preserve the existing ENCRYPTION_KEY, receipt
+attachments, DB, ports and actual ordered Compose files. Database changes require
+a separate migration review. WUD remains read-only; no Watchtower is introduced.

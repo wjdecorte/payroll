@@ -13,6 +13,7 @@ from payroll.auth.middleware import (
     SecurityHeadersMiddleware,
     security_headers,
 )
+from payroll.deployment_maintenance import DeploymentMaintenanceMiddleware
 from payroll.exceptions import AppBaseError
 from payroll.logger_conf import configure_logging
 
@@ -97,6 +98,7 @@ def create_app() -> FastAPI:
     # Innermost user middleware (added first), so its 413s still get the security
     # headers; it runs before routing, i.e. before FastAPI parses any body.
     application.add_middleware(BodySizeLimitMiddleware)
+    application.add_middleware(DeploymentMaintenanceMiddleware, health_path=f"{prefix}/healthcheck")
     application.add_middleware(CSRFCookieMiddleware)
     application.add_middleware(SecurityHeadersMiddleware, docs_paths=docs_paths)
 
