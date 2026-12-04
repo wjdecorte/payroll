@@ -25,9 +25,12 @@ services:
 
   api:
     # Image is built by GitHub Actions and pushed to GHCR on every push to master (after tests pass).
-    image: ghcr.io/wjdecorte/payroll:latest
+    image: ${PAYROLL_IMAGE:-ghcr.io/wjdecorte/payroll:latest}
     labels:
-      - "com.centurylinklabs.watchtower.enable=true"
+      - "com.centurylinklabs.watchtower.enable=false"
+      - "wud.watch=${WUD_WATCH:-false}"
+      - "wud.watch.digest=true"
+      - "wud.tag.include=^latest$$"
     ports:
       # Host 8070 is the port the old UI was published on; the app listens on 9000 in the container.
       # Loopback only: reachable by the DSM reverse proxy (localhost:8070), not from the LAN.
@@ -57,25 +60,6 @@ services:
       retries: 3
       start_period: 10s
 
-  # ── Watchtower: auto-update containers when a new image is pushed ──
-  # Checks GHCR every 5 minutes and restarts only the services labelled
-  # com.centurylinklabs.watchtower.enable=true (api), leaving
-  # the Postgres container alone.
-  #
-  # If the GHCR package is ever made private, mount a config.json with
-  # credentials at /config.json:
-  # {
-  #   "auths": {
-  #     "ghcr.io": { "auth": "<base64(username:PAT)>" }
-  #   }
-  # }
-  # Generate base64: echo -n "username:ghp_yourtoken" | base64
-  watchtower:
-    image: nickfedor/watchtower
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-    command: --interval 300 --cleanup --label-enable
-    restart: unless-stopped
 
 networks:
   internal:
