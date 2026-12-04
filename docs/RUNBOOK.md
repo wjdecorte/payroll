@@ -5,15 +5,16 @@
 > version-upgrade sections below are historical migration references; coordinate
 > project/global update locks before using them. Never restart Watchtower.
 
-# DCI Payroll runbook (v2.4.0)
+# DCI Payroll runbook (v2.4.1)
 
 Compose service names: `db` (Postgres 17) and `api` (the whole app, UI + API).
 Synology paths below assume the stack lives in `/volume1/docker/payroll`.
 
-## BEFORE DEPLOYING THIS RELEASE (v2.0.0)
+## Historical v2.0.0 migration reference
 
-Pushing to `master` builds the image (after tests pass). The former Watchtower timing below is historical; enrolled host updates run overnight, not within
-about 5 minutes**. The new container runs the money-to-`NUMERIC` migration on startup.
+The v2.0.0 release introduced the money-to-`NUMERIC` migration on startup. These
+older procedures are migration references, not routine updater commands. Current
+tested-master publications use the overnight host workflow described above.
 
 Order matters (the old `frontend` container still holds host port 8070, and with
 Watchtower stopped a plain `up -d` would reuse a stale local `:latest`):
