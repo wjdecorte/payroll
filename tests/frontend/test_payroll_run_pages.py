@@ -293,6 +293,55 @@ def test_delete_of_an_approved_run_is_a_409_partial(owner_client, session):
     assert session.get(PayrollRun, run_id) is not None
 
 
+def test_refused_delete_shows_the_message_above_the_history(owner_client, session):
+    jan = save_draft(owner_client, "2026-01")
+    save_draft(owner_client, "2026-02")
+    response = owner_client.delete(f"/htmx/runs/{jan}", headers=HX)
+    assert response.status_code == 409
+    assert 'role="alert"' in response.text
+    assert "2026-02" in response.text and "history-table" in response.text  # list kept
+    assert session.get(PayrollRun, jan) is not None
+    _assert_csp_safe(response.text)
+
+
+def test_delete_of_a_missing_run_keeps_the_history_list(owner_client):
+    save_draft(owner_client, "2026-01")
+    response = owner_client.delete("/htmx/runs/999999", headers=HX)
+    assert response.status_code == 404
+    assert "not found" in response.text and "history-table" in response.text
+
+
+def test_successful_delete_shows_no_alert(owner_client):
+    jan = save_draft(owner_client, "2026-01")
+    response = owner_client.delete(f"/htmx/runs/{jan}", headers=HX)
+    assert response.status_code == 200
+    assert 'role="alert"' not in response.text
+
+
+def test_delete_button_swaps_refusals():
+    history = Path("payroll/frontend/templates/partials/_history.html").read_text()
+    assert "data-swap-errors" in history
+    script = Path("payroll/frontend/static/js/app.js").read_text()
+    assert "status === 403" in script and "showForbidden" in script
+
+
+def test_save_to_history_shows_the_approve_form_at_once(owner_client):
+    response = owner_client.post("/htmx/save-run", data={**FORM, "pay_period": "2026-01"})
+    assert response.status_code == 200
+    run_id = _run_id(owner_client, "2026-01")
+    assert f"/htmx/runs/{run_id}/approve" in parse(response.text).posts
+    assert "Ledger preview" in response.text and "badge-draft" in response.text
+    assert 'hx-swap-oob="innerHTML:#history-panel"' in response.text  # history refreshed
+    _assert_csp_safe(response.text)
+
+
+@pytest.mark.parametrize("role_client", ["viewer_client", "accountant_client"])
+def test_non_owner_delete_is_a_403(request, role_client, owner_client):
+    run_id = save_draft(owner_client)
+    client = request.getfixturevalue(role_client)
+    assert client.delete(f"/htmx/runs/{run_id}", headers=HX).status_code == 403
+
+
 def test_history_shows_status_and_deletes_only_drafts(owner_client):
     jan = save_draft(owner_client, "2026-01")
     save_draft(owner_client, "2026-02")

@@ -5,7 +5,7 @@ Commands (no password is ever prompted: the actor is the owner found by email):
 
 - ``seed-chart --email OWNER``: create the default chart of accounts and bind the
   system roles. Idempotent; prints how many accounts were created.
-- ``seed-demo --email OWNER [--force]``: post a fictitious 2026 year (about forty
+- ``seed-demo --email OWNER [--force]``: post a fictitious 2026 year (about thirty
   balanced journal entries, with reversals and a void) for exploring the reports.
   Refuses (exit 1) when any journal entry already exists unless ``--force``; even
   then it only adds entries and never touches existing ones. It also seeds the
@@ -98,8 +98,6 @@ def _entry_count(db: Session) -> int:
 D = Decimal
 CHECKING = "Business Checking"
 REVENUE = "Services Revenue"
-WAGES = "Payroll Expenses:Wages"
-TAXES = "Payroll Expenses:Taxes"
 OPENING_EQUITY = "Opening Balance Equity"
 
 # Monthly services revenue received into checking (January..December).
@@ -181,20 +179,9 @@ def _post_demo_year(db: Session, actor: User, accounts_created: int) -> DemoSumm
             amount,
             f"Consulting revenue received, {date(DEMO_YEAR, month, 1):%B}",
         )
-        wages, taxes = D("4800.00"), D("367.20")
-        posting.post(
-            EntryDraft(
-                entry_date=date(DEMO_YEAR, month, 28),
-                memo=f"Owner payroll, {date(DEMO_YEAR, month, 1):%B}",
-                lines=[
-                    LineDraft(ids[WAGES], debit=wages),
-                    LineDraft(ids[TAXES], debit=taxes),
-                    LineDraft(ids[CHECKING], credit=wages + taxes),
-                ],
-            ),
-            actor=actor,
-        )
-        posted += 2
+        posted += 1
+        # Wages come only from the payroll runs below (before 2.4.2 a manual "Owner payroll"
+        # journal was also posted each month, so the demo Profit and Loss counted wages twice).
 
     recurring = [
         (3, 5, "Software and Subscriptions", "389.00", "Accounting and CRM software, Q1"),

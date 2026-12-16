@@ -5,7 +5,7 @@
 > version-upgrade sections below are historical migration references; coordinate
 > project/global update locks before using them. Never restart Watchtower.
 
-# DCI Payroll runbook (v2.4.1)
+# DCI Payroll runbook (v2.4.2)
 
 Compose service names: `db` (Postgres 17) and `api` (the whole app, UI + API).
 Synology paths below assume the stack lives in `/volume1/docker/payroll`.
@@ -69,6 +69,22 @@ What changes for you:
 - API money values are JSON **strings** now. Scripts using the API must parse them as
   decimals (breaking change).
 - Every route requires sign-in with MFA. There is no API-only anonymous access.
+
+## Upgrading to v2.4.2 (M4 cleanup)
+
+No migration and no configuration change: pull the image and restart. Fixes on the payroll page:
+
+- A refused delete of a draft run (a later run of the year exists, or the run is no longer a draft)
+  now shows its message above the history list instead of doing nothing.
+- A 403 on Approve, Void or Delete (the user is not the owner, for example after the role changed in
+  another tab) now shows a message instead of doing nothing.
+- "Save to History" now shows the ledger preview and the Approve form straight away; the run no longer
+  has to be opened from the history list first.
+- `seed-demo` no longer posts the monthly manual "Owner payroll" journals, so the demo Profit and Loss
+  counts wages once. A database seeded before v2.4.2 keeps its old entries.
+
+A parent account such as "2100 Payroll Liabilities" stays selectable as a tax payment's bank account:
+parent accounts may be used as well as sub-accounts (owner's ruling, 2026-12-16).
 
 ## Upgrading to v2.4.0 (payroll to ledger, M4)
 
@@ -213,9 +229,9 @@ Other things to know:
   run that is not a draft, and run responses gain `status`, `payDate`, `entryId`, `futa`, `suta` and
   the FUTA and SUTA wage fields. Approve, void and tax payments are pages only.
 - `seed-demo` now also adds a year of payroll through the real services (twelve runs, one paid to Due
-  to Owner and settled by a journal, March voided and approved again, and tax payments). The demo year
-  still carries its older manual "Owner payroll" journal entries as well, so the demo Profit and Loss
-  shows wage expense from both. Never run it against real books.
+  to Owner and settled by a journal, March voided and approved again, and tax payments). Before
+  v2.4.2 the demo year also carried manual "Owner payroll" journal entries, so the demo Profit and Loss
+  showed wage expense twice; from v2.4.2 they are no longer seeded. Never run it against real books.
 
 ## Upgrading to v2.3.0 (expenses, M3)
 

@@ -466,24 +466,11 @@ async def htmx_save_run(
                 "notes": notes or None,
             }
         )
-        run_service = PayrollRunService(session)
-        result = _dump(run_service.calculate(payload, actor=actor))
-        history: list[dict] = []
-        try:
-            history = _dump_list(run_service.list_runs(limit=50))
-        except Exception:
-            pass
-
-        return templates.TemplateResponse(
-            request,
-            "partials/_results.html",
-            {
-                "result": result,
-                "history": history,
-                "save_run": True,
-                "next_journal_no": _next_journal_no(session),
-            },
-        )
+        saved = PayrollRunService(session).calculate(payload, actor=actor)
+        assert saved.id is not None  # save_run=True always returns the saved row's id
+        # The full run panel (ledger preview and the Approve form), as when the run is opened
+        # from history, plus the refreshed history list.
+        return _run_panel(request, session, saved.id, refresh_history=True)
 
     except AppBaseError as exc:
         return _error_partial(request, exc)
@@ -536,18 +523,28 @@ async def htmx_delete_run(
     session: Session = Depends(get_session),
     actor: User = Depends(require_owner),
 ) -> HTMLResponse:
-    """Delete a saved run and return the refreshed history partial."""
+    """Delete a saved run and return the refreshed history partial.
+
+    A refusal (404, 409) returns the history list again with the message above it, under the
+    refusal's status; the delete button is marked ``data-swap-errors`` so HTMX swaps it in.
+    """
+    run_service = PayrollRunService(session)
+    error: str | None = None
+    status_code = 200
     try:
-        run_service = PayrollRunService(session)
         run_service.delete_run(run_id, actor=actor)
+    except AppBaseError as exc:
+        error, status_code = exc.message, exc.http_code
+    try:
         history = _dump_list(run_service.list_runs(limit=50))
-        return templates.TemplateResponse(
-            request,
-            "partials/_history.html",
-            {"history": history},
-        )
     except AppBaseError as exc:
         return _error_partial(request, exc, with_status=False)
+    return templates.TemplateResponse(
+        request,
+        "partials/_history.html",
+        {"history": history, "error": error},
+        status_code=status_code,
+    )
 
 
 @router.post("/htmx/runs/{run_id}/approve", response_class=HTMLResponse)

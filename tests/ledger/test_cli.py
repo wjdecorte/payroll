@@ -98,8 +98,10 @@ def test_seed_demo_posts_a_balanced_year(session, owner_user, capsys):
         if e.source_type in (SourceType.MANUAL, SourceType.OPENING_BALANCE)
         and e.memo != SETTLEMENT_MEMO
     ]
-    assert 38 <= len(manual) <= 50
+    assert 26 <= len(manual) <= 38
     assert f"Posted {len(manual)} demo journal entries" in out
+    # Wages come only from the payroll runs: no manual "Owner payroll" journal (2.4.2).
+    assert not [e for e in manual if (e.memo or "").startswith("Owner payroll")]
     assert {e.source_type for e in entries} == {
         SourceType.MANUAL,
         SourceType.OPENING_BALANCE,
@@ -176,7 +178,7 @@ def test_main_without_injected_session_migrates_and_commits(scratch_engine, caps
     assert cli.main(["seed-demo", "--email", "cli.owner@example.com"]) == 1
     capsys.readouterr()
     with Session(scratch_engine) as db:
-        assert 38 <= _manual_count(db) <= 50
+        assert 26 <= _manual_count(db) <= 38
         assert _entries(db) > _manual_count(db)  # the receivables documents posted too
 
 
