@@ -635,8 +635,8 @@ def test_create_via_form_redirects_to_view(owner_client, owner_user, session, ch
     assert "Business Checking" in page.text and "Void deposit" in page.text
     listing = owner_client.get("/deposits").text
     assert "Friday" in listing and "$150.50" in listing and "Business Checking" in listing
-    # the payments left the form
-    assert "A1" not in owner_client.get("/deposits/new").text
+    # the payments left the form (match the cell: a random CSRF token can contain "A1")
+    assert "<td>A1</td>" not in owner_client.get("/deposits/new").text
 
     deposit_id = int(location.rsplit("/", 1)[1])
     voided = owner_client.post(

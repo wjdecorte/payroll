@@ -42,14 +42,15 @@ docker compose exec api python -m payroll.ledger.cli seed-chart --email you@exam
 ```
 
 The actor is an existing owner (looked up by email; nothing is prompted). `seed-demo`
-posts about forty balanced 2026 entries (with reversals and a void) and a set of receivables
+posts about thirty balanced 2026 entries (with reversals and a void) and a set of receivables
 (four customers, three items, invoices that are open, partial, paid, overdue and void,
 payments, one overpayment, a deposit and a refund) so every report and the aging page have
 something to show. It refuses to run when any journal entry exists unless `--force`, and
 even then only adds: never run it against real books. It also adds demo expenses and, from 2.4.0, a
 year of payroll saved and approved through the real services (twelve runs, one paid to Due to Owner and
-settled by a journal, March voided and approved again, and tax payments). The demo year still carries its
-older manual "Owner payroll" journal entries, so the demo Profit and Loss shows wage expense from both.
+settled by a journal, March voided and approved again, and tax payments). From 2.4.2 the demo year's wage
+expense comes only from those runs (2.4.0 and 2.4.1 also posted a manual "Owner payroll" journal each
+month, so their demo Profit and Loss counted wages twice).
 
 ## Receivables (M2): customers to deposits
 

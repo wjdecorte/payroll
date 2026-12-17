@@ -31,16 +31,42 @@
     }
   });
 
-  // Forms marked data-swap-errors (Approve and Void on the run panel) answer a refusal with
-  // a 409 or 422 panel that carries the message and the typed values, and a run that is gone
-  // with a 404 error partial; HTMX skips 4xx responses by default, so tell it to swap these
-  // in. A 403 is not swapped: it comes from the auth dependency as JSON, not as a partial.
+  // Elements marked data-swap-errors (Approve and Void on the run panel, Delete in the
+  // history list) answer a refusal with a 409 or 422 partial that carries the message, and a
+  // run that is gone with a 404 partial; HTMX skips 4xx responses by default, so tell it to
+  // swap these in. A 403 comes from the auth dependency as JSON, not as a partial: show a
+  // message at the top of the request's target instead of swapping.
+  const FORBIDDEN_MESSAGE = 'Only the owner can do this. Sign in as the owner and try again.';
+
+  function showForbidden(target) {
+    if (!target) {
+      return;
+    }
+    const old = target.querySelector('[data-forbidden]');
+    if (old) {
+      old.remove();
+    }
+    const alert = document.createElement('div');
+    alert.className = 'alert alert-danger py-2 m-2';
+    alert.setAttribute('role', 'alert');
+    alert.setAttribute('data-forbidden', '');
+    alert.textContent = FORBIDDEN_MESSAGE;
+    target.prepend(alert);
+  }
+
   document.addEventListener('htmx:beforeSwap', function (event) {
     const status = event.detail.xhr.status;
     const source = event.detail.requestConfig && event.detail.requestConfig.elt;
-    if ((status === 404 || status === 409 || status === 422) && source && source.hasAttribute('data-swap-errors')) {
+    if (!source || !source.hasAttribute('data-swap-errors')) {
+      return;
+    }
+    if (status === 404 || status === 409 || status === 422) {
       event.detail.shouldSwap = true;
       event.detail.isError = false;
+    } else if (status === 403) {
+      event.detail.shouldSwap = false;
+      event.detail.isError = false;
+      showForbidden(event.detail.target);
     }
   });
 

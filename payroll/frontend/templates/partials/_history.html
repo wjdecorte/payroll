@@ -1,7 +1,10 @@
 {# _history.html — list of saved payroll runs #}
-{# Context var: history (list of run dicts) #}
+{# Context vars: history (list of run dicts), error (str, optional: a refused delete) #}
 
 {% from "partials/_macros.html" import status_badge %}
+{% if error %}
+<div class="alert alert-danger py-2 m-2" role="alert" style="font-size:.85rem">{{ error }}</div>
+{% endif %}
 {% if history %}
 <table class="table table-sm mb-0 history-table">
   <thead class="table-light">
@@ -36,7 +39,8 @@
                 hx-swap="innerHTML"
                 hx-confirm="Delete run for {{ run.payPeriod }}?"
                 title="Delete this run"
-                data-stop-propagation>
+                data-stop-propagation
+                data-swap-errors>
           <i class="bi bi-trash3" style="font-size:.75rem"></i>
         </button>
         {% endif %}
